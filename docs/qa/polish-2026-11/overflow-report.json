@@ -1,0 +1,209 @@
+[
+ {
+  "name": "chromium-320x640-home",
+  "scrollW": 320,
+  "innerW": 320,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-320x640-portfolio",
+  "scrollW": 320,
+  "innerW": 320,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "chromium-390x844-home",
+  "scrollW": 390,
+  "innerW": 390,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-390x844-portfolio",
+  "scrollW": 390,
+  "innerW": 390,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "chromium-430x932-home",
+  "scrollW": 430,
+  "innerW": 430,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-430x932-portfolio",
+  "scrollW": 430,
+  "innerW": 430,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "chromium-760x1000-home",
+  "scrollW": 760,
+  "innerW": 760,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-760x1000-portfolio",
+  "scrollW": 760,
+  "innerW": 760,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "chromium-761x1000-home",
+  "scrollW": 761,
+  "innerW": 761,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-761x1000-portfolio",
+  "scrollW": 761,
+  "innerW": 761,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "chromium-844x390-home",
+  "scrollW": 844,
+  "innerW": 844,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-844x390-portfolio",
+  "scrollW": 844,
+  "innerW": 844,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "chromium-1280x900-home",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "chromium-1280x900-portfolio",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "webkit-390x844-home",
+  "scrollW": 390,
+  "innerW": 390,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "webkit-390x844-portfolio",
+  "scrollW": 390,
+  "innerW": 390,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ },
+ {
+  "name": "webkit-1280x900-home",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "overflowX": false,
+  "over": [],
+  "tiny": [
+   [
+    "SPAN",
+    0
+   ]
+  ],
+  "errors": []
+ },
+ {
+  "name": "webkit-1280x900-portfolio",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "overflowX": false,
+  "over": [],
+  "tiny": [],
+  "errors": []
+ }
+]

@@ -147,7 +147,7 @@ function portfolioServices(services) {
   const mailto = (subject, body) => `mailto:${services.bookingEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   const consultHref = externalUrl(services.consultUrl) || mailto(`Project inquiry`, `Hi c4milo,\n\nI'd love to tell you about my project and set up a free ${minutes}-minute call.\n\nLink to demo / rough mix:\nReference tracks:\nTimes that work for me:\n`);
   const depositHref = tier => externalUrl(tier.depositUrl) || mailto(`${tier.label} booking`, `Hi c4milo,\n\nI'm ready to book a ${tier.label}.\n\nLink to rough / stems:\nNumber of songs:\nTarget release date:\n`);
-  const invite = `<section class="portfolio-invite" aria-label="Project inquiry"><a class="portfolio-book" href="${e(consultHref)}">Tell me about your project</a><p class="portfolio-invite-note">Send your demo link. Free ${e(minutes)} min call</p></section>`;
+  const invite = `<section class="portfolio-invite" aria-label="Project inquiry"><a class="portfolio-book" href="${e(consultHref)}">Tell me about your project</a><p class="portfolio-invite-note">Send your demo link · <span class="nowrap">Free ${e(minutes)}-minute call</span></p></section>`;
   const tierItems = services.tiers.map(tier => {
     const depUrl = externalUrl(tier.depositUrl);
     const deposit = tier.pricePerSong * pct / 100;
@@ -163,7 +163,7 @@ function portfolioServices(services) {
     services.rushFee?.description && services.rushFee?.price != null
       ? `<li>Rush: ${e(String(services.rushFee.description).replace(/^./, ch => ch.toLowerCase()))}, +${e(money(services.rushFee.price))}</li>`
       : ''
-  ].filter(Boolean).join('');
+  ].filter(Boolean).join('').replace(/(\d) /g, '$1\u00a0');
   const deliverables = Array.isArray(services.deliverables) && services.deliverables.length
     ? `<ul>${services.deliverables.map(item => `<li>${e(item)}</li>`).join('')}</ul>`
     : '';
@@ -174,7 +174,7 @@ function portfolioServices(services) {
   const policyText = [services.payment?.depositTerms, services.payment?.refundPolicy].filter(Boolean).join(' ');
   const policy = policyText ? `<p>${e(policyText)}</p>` : '';
   const questions = `<p>Questions: <a href="mailto:${e(services.bookingEmail)}">${e(services.bookingEmail)}</a></p>`;
-  const rates = `<section class="portfolio-rates" id="rates" aria-labelledby="portfolio-rates-title"><div class="portfolio-work-heading"><h2 id="portfolio-rates-title">Rates</h2><p>Per song · ${e(currency)}</p></div><ul class="portfolio-rate-list">${tierItems}</ul>${terms ? `<ul class="portfolio-terms">${terms}</ul>` : ''}<details class="portfolio-details"><summary>Details<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary><div class="portfolio-details-body">${deliverables}${addOns}${trackLimit}${policy}${questions}</div></details><p class="portfolio-rates-fallback">Questions? <a href="${e(consultHref)}">Let's get in touch</a></p></section>`;
+  const rates = `<section class="portfolio-rates" id="rates" aria-labelledby="portfolio-rates-title"><div class="portfolio-work-heading"><h2 id="portfolio-rates-title">Rates</h2><p>Per song · ${e(currency)}</p></div><ul class="portfolio-rate-list">${tierItems}</ul>${terms ? `<ul class="portfolio-terms">${terms}</ul>` : ''}<details class="portfolio-details"><summary>Details<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary><div class="portfolio-details-body">${deliverables}${addOns}${trackLimit}${policy}${questions}</div></details><p class="portfolio-rates-fallback">Questions? <a href="${e(consultHref)}">Let’s get in touch</a></p></section>`;
   return { invite, rates };
 }
 function portfolioPage() {
@@ -197,7 +197,7 @@ function portfolioPage() {
     <button class="portfolio-project-button" type="button" data-project-id="${e(project.id)}" aria-label="Load ${e(project.title)} by ${e(project.artist)}; ${e(project.contribution)}${ready ? '' : '; before and after coming soon'}" aria-pressed="${index === 0}">
       <span class="portfolio-row-index">${String(index + 1).padStart(2, '0')}</span>
       <span class="portfolio-thumb">${project.artwork ? `<img src="${e(project.artwork)}" alt="" width="800" height="800" loading="lazy" decoding="async">` : `<span class="portfolio-thumb-empty" aria-hidden="true"></span>`}</span>
-      <span class="portfolio-credit"><span class="portfolio-credit-title">${e(project.title)}</span><span class="portfolio-credit-meta">${e(project.artist)} · ${e(project.contribution)}</span></span>
+      <span class="portfolio-credit"><span class="portfolio-credit-title" title="${e(project.title)}">${e(project.title)}</span><span class="portfolio-credit-meta">${e(project.artist)} · ${e(project.contribution)}</span></span>
       ${ready ? '' : '<span class="portfolio-row-state">Coming soon</span>'}
     </button>
   </li>`;
@@ -257,7 +257,7 @@ const html = `<!doctype html>
     <section id="music" class="featured" aria-labelledby="featured-heading">
       ${featured ? `<div class="cassette-label">${releaseCover(featured, true)}<div class="featured-copy"><p class="section-label">${e(featured.statusLabel || `Featured release${featured.placeholder ? ' · Placeholder' : ''}`)}</p><h1 id="featured-heading">${e(featured.title)}</h1>${featured.audio ? `${featured.description ? `<p>${e(featured.description)}</p>` : ''}` : releaseBody(featured)}</div></div>${featured.audio ? tapePlayer(featured) : ''}<div class="cassette-base" aria-hidden="true"><i></i><i></i><i></i><i></i></div>` : '<h1 id="featured-heading">Music</h1><p>No releases yet.</p>'}
     </section>
-    <section id="links" class="links-section" aria-labelledby="links-heading"><h2 id="links-heading" class="streaming-heading">Listen on:</h2><div class="platform-logos">${streamingLogos.map(logoLink).join('')}</div><p class="save-status muted" data-spotify-save-status role="status" hidden></p></section>
+    <section id="links" class="links-section" aria-labelledby="links-heading"><h2 id="links-heading" class="streaming-heading">Listen on</h2><div class="platform-logos">${streamingLogos.map(logoLink).join('')}</div><p class="save-status muted" data-spotify-save-status role="status" hidden></p></section>
     ${showSignup ? `<section id="early-listen" class="early-listen" aria-label="Next release preview" data-release-teaser>
       <div class="early-listen-panel">
         <p class="early-listen-invitation">Sign up to unlock the next single.</p>
@@ -301,7 +301,7 @@ const html = `<!doctype html>
         </div>
       </div>
     </section>` : ''}
-    ${c.releases.some(r => r.id !== c.featuredReleaseId) ? `<section id="releases" aria-labelledby="releases-heading"><h2 id="releases-heading" class="streaming-heading">Past releases:</h2><div class="release-covers">${c.releases.filter(r => r.id !== c.featuredReleaseId).map(r => releaseCover(r)).join('')}</div></section>` : ''}
+    ${c.releases.some(r => r.id !== c.featuredReleaseId) ? `<section id="releases" aria-labelledby="releases-heading"><h2 id="releases-heading" class="streaming-heading">Past releases</h2><div class="release-covers">${c.releases.filter(r => r.id !== c.featuredReleaseId).map(r => releaseCover(r)).join('')}</div></section>` : ''}
     ${socialLogos.length || emailLogo ? `<section id="socials" class="socials-section" aria-label="Social media and contact"><div class="social-logos">${socialLogos.map(logoLink).join('')}${emailLogo}</div></section>` : ''}
     ${c.listening?.enabled ? `<section id="listening" aria-labelledby="listening-heading"><div class="section-heading"><h2 id="listening-heading">On my stereo</h2><span id="listening-source" class="muted">${c.listening.demo ? 'Placeholder data' : 'Last.fm'}</span></div><p id="listening-status" class="muted" role="status">${c.listening.demo ? 'Listening layout preview. No account connected.' : 'Loading listening activity…'}</p><div class="listening-tabs" role="tablist" aria-label="Listening activity"><button type="button" id="tab-recent" role="tab" aria-selected="true" aria-controls="panel-recent" data-tab="recent">Recent tracks</button><button type="button" id="tab-top" role="tab" aria-selected="false" aria-controls="panel-top" tabindex="-1" data-tab="top">Top artists</button></div><div id="panel-recent" role="tabpanel" aria-labelledby="tab-recent" tabindex="0"><ol id="recent-list" class="listening-list">${(c.listening.demo ? c.listening.recent : []).map(r=>`<li><div><strong>${e(r.title)}</strong><small>${e(r.artist)}</small></div><span class="muted">${e(r.note)}</span></li>`).join('')}</ol></div><div id="panel-top" role="tabpanel" aria-labelledby="tab-top" tabindex="0" hidden><p class="period muted">${c.listening.demo ? 'Time period placeholder' : `Period: ${e(c.listening.period)}`}</p><ol id="top-list" class="listening-list">${(c.listening.demo ? c.listening.top : []).map(r=>`<li><strong>${e(r.name)}</strong><span class="muted">${e(r.note)}</span></li>`).join('')}</ol></div><noscript><p>Listening tab switching and live updates need JavaScript. Artist music and links remain available.</p></noscript></section>` : ''}
     ${c.artist.aboutEnabled !== false ? `<section id="about" class="about-section" aria-labelledby="about-heading">${image(c.artist.photo, c.artist.photoAlt, 'Artist portrait', 'portrait')}<div><h2 id="about-heading">About ${e(c.artist.name)}</h2><p>${e(c.artist.bio)}</p>${/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(c.artist.email) ? `<a class="text-link" href="mailto:${e(c.artist.email)}">Contact ${e(c.artist.name)}</a>` : '<span class="muted">Contact email placeholder</span>'}</div></section>` : ''}
