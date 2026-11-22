@@ -40,6 +40,24 @@
   "signup": {
     "enabled": true
   },
+  "store": {
+    "enabled": true,
+    "brand": "3verything",
+    "tagline": "Plugins for vocals and low end, by c4milo",
+    "supportEmail": "info@c4milo.com",
+    "currency": "USD",
+    "platform": "Mac with Apple Silicon",
+    "formats": "AU, VST3 and standalone app",
+    "delivery": "Your download link arrives by email right after payment",
+    "policy": "All sales final",
+    "products": [
+      {"id":"less","name":"Less","short":"S sounds and mouth clicks","tagline":"Takes the harsh S sounds and mouth clicks out of a vocal","features":["Separate controls for S sounds and mouth clicks","Listen to only what is being removed","Spectrum view, presets and A/B compare","Live mode for tracking"],"price":29,"macos":"15","image":"/assets/store/less.webp","imageAlt":"Less plugin window with its controls and spectrum view","imageWidth":2352,"imageHeight":920,"checkoutUrl":"","stripePaymentLinkId":"","file":"less.zip"},
+      {"id":"lessroom","name":"LessRoom","short":"Room echo, noise and hum","tagline":"Pulls room echo, background noise and hum out of voice recordings","features":["One Amount knob does the work","Removes hum and fan noise","Listen to only what is being removed","Standard, HQ and Live quality modes"],"price":39,"macos":"11","image":"/assets/store/lessroom.webp","imageAlt":"LessRoom plugin window with its Amount knob, room, voice protect and hum controls","imageWidth":818,"imageHeight":830,"checkoutUrl":"","stripePaymentLinkId":"","file":"lessroom.zip"},
+      {"id":"levelrider","name":"LevelRider","short":"Vocal level riding","tagline":"Rides the vocal level against the music, like a hand on the fader","features":["Set a target level and how far it may move","Separate vocal and music sensitivity","Writes and reads DAW automation","Fast or slow attack"],"price":29,"macos":"11","image":"/assets/store/levelrider.webp","imageAlt":"LevelRider plugin window with target, range and rider faders","imageWidth":764,"imageHeight":1488,"checkoutUrl":"","stripePaymentLinkId":"","file":"levelrider.zip"},
+      {"id":"ringchain","name":"RingChain","short":"Bass under the kick","tagline":"Carves the bass every time the kick hits","features":["Only touches the lows below the split you set","Linear-phase split with no phase shift","Scope shows every cut as it happens","Clean ducking or ring-mod color"],"price":19,"macos":"12","image":"/assets/store/ringchain.webp","imageAlt":"RingChain plugin window showing the bass being cut on each kick","imageWidth":1280,"imageHeight":1200,"checkoutUrl":"","stripePaymentLinkId":"","file":"ringchain.zip"}
+    ],
+    "bundle": {"id":"bundle","name":"All four","price":79,"includes":["less","lessroom","levelrider","ringchain"],"checkoutUrl":"","stripePaymentLinkId":""}
+  },
   "upcomingRelease": {
     "cover": "/assets/how-deep-is-your-love.webp",
     "downloadUrl": "",

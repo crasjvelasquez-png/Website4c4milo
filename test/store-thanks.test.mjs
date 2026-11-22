@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mountStoreThanks } from '../public/store-thanks.js';
+
+function createFakeDom(supportEmail = 'info@c4milo.com') {
+  const makeEl = tag => {
+    const el = {
+      tagName: tag.toUpperCase(),
+      attributes: {},
+      children: [],
+      textContent: '',
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      getAttribute(name) { return this.attributes[name] ?? null; },
+      appendChild(child) { this.children.push(child); return child; },
+      replaceChildren(...nodes) { this.children = [...nodes]; }
+    };
+    return el;
+  };
+  const statusEl = makeEl('p');
+  const listEl = makeEl('ul');
+  const doc = { createElement: makeEl };
+  const root = {
+    ownerDocument: doc,
+    dataset: { supportEmail },
+    querySelector(sel) {
+      if (sel === '[data-thanks-status]' || sel === '[role="status"]') return statusEl;
+      if (sel === '[data-downloads]') return listEl;
+      return null;
+    }
+  };
+  return { root, statusEl, listEl };
+}
+
+test('store-thanks shows fallback for missing or invalid session_id without fetching', async () => {
+  const { root, statusEl, listEl } = createFakeDom('support@example.com');
+  let fetched = false;
+  await mountStoreThanks(root, {
+    search: '?session_id=bad_id',
+    fetchImpl: async () => { fetched = true; return { status: 200, json: async () => ({}) }; }
+  });
+  assert.equal(fetched, false);
+  assert.equal(statusEl.textContent, 'Your download link is on its way to your email. Nothing after 10 minutes? Email support@example.com');
+  assert.equal(listEl.children.length, 0);
+});
+
+test('store-thanks retries 202 pending up to 5 times and renders valid download links on 200', async () => {
+  const { root, statusEl, listEl } = createFakeDom();
+  let calls = 0;
+  const delays = [];
+  const fetchImpl = async url => {
+    calls++;
+    assert.equal(url, '/api/store/order?session_id=cs_test_123');
+    if (calls <= 2) return { status: 202, json: async () => ({ ok: false, code: 'pending' }) };
+    return {
+      status: 200,
+      json: async () => ({
+        ok: true,
+        email: 'j***@gmail.com',
+        items: [
+          { id: 'less', name: 'Less', url: '/api/store/download?t=abc123' },
+          { id: 'evil', name: 'Evil', url: 'https://evil.example/file.zip' }
+        ]
+      })
+    };
+  };
+  await mountStoreThanks(root, {
+    search: '?session_id=cs_test_123',
+    fetchImpl,
+    sleep: async ms => { delays.push(ms); }
+  });
+  assert.equal(calls, 3);
+  assert.deepEqual(delays, [2000, 2000]);
+  assert.equal(statusEl.textContent, 'Also sent to j***@gmail.com. Links work for 30 days, up to 5 downloads each.');
+  assert.equal(listEl.children.length, 1);
+  const link = listEl.children[0].children[0];
+  assert.equal(link.tagName, 'A');
+  assert.equal(link.attributes.href, '/api/store/download?t=abc123');
+  assert.equal(link.attributes.download, '');
+  assert.equal(link.textContent, 'Download Less');
+});
+
+test('store-thanks stops after 5 pending retries and shows fallback', async () => {
+  const { root, statusEl } = createFakeDom();
+  let calls = 0;
+  const delays = [];
+  await mountStoreThanks(root, {
+    search: '?session_id=cs_live_999',
+    fetchImpl: async () => { calls++; return { status: 202, json: async () => ({ ok: false, code: 'pending' }) }; },
+    sleep: async ms => { delays.push(ms); }
+  });
+  assert.equal(calls, 6);
+  assert.equal(delays.length, 5);
+  assert.match(statusEl.textContent, /Your download link is on its way to your email.*info@c4milo\.com/);
+});
+
+test('store-thanks handles network errors and non-JSON responses gracefully', async () => {
+  const { root, statusEl } = createFakeDom();
+  await mountStoreThanks(root, {
+    search: '?session_id=cs_test_err',
+    fetchImpl: async () => { throw new Error('offline'); }
+  });
+  assert.match(statusEl.textContent, /Your download link is on its way to your email/);
+});

@@ -287,3 +287,82 @@ test('services validation rejects unsafe consultUrl, depositUrl, and invalid boo
   assert.throws(()=>validateContent(badEmail),/services\.bookingEmail needs an email address/);
 });
 
+test('shop page renders all four plugins, price index, wide layout, tagline and Coming soon when checkoutUrl is empty',async()=>fixture(async({directory,content,save})=>{
+  await buildSite({directory});
+  const html = await readFile(join(directory,'dist/shop.html'),'utf8');
+  assert.match(html,/<p class="store-subtitle">Plugins for vocals and low end, by c4milo<\/p>/);
+  assert.match(html,/Clean ducking or ring-mod color/);
+  assert.doesNotMatch(html,/ring-mod colour/);
+  const indexHtml = html.match(/<ol class="store-index"[^>]*>([\s\S]*?)<\/ol>/)?.[1] ?? '';
+  const indexHrefs = [...indexHtml.matchAll(/<a class="store-index-link" href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(indexHrefs,['#less','#lessroom','#levelrider','#ringchain','#bundle']);
+  assert.match(indexHtml,/Save \$37/);
+  const introHtml = html.match(/<section class="store-intro"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+  assert.match(introHtml,/<span class="store-buy store-buy-primary is-pending" aria-disabled="true">All four · \$79 · Coming soon<\/span>/);
+  assert.match(html,/<article class="store-product is-wide" id="less">/);
+  for (const id of ['lessroom','levelrider','ringchain']) {
+    assert.match(html,new RegExp(`<article class="store-product" id="${id}">`));
+  }
+  for (const name of ['Less','LessRoom','LevelRider','RingChain']) assert.match(html,new RegExp(`<h2>${name}</h2>`));
+  for (const price of ['$29','$39','$19','$79']) assert.match(html,new RegExp(`class="store-price">\\${price}<`));
+  assert.match(html,/Save \$37 vs buying separately/);
+  assert.ok((html.match(/Coming soon/g) ?? []).length >= 6);
+
+  delete content.store.tagline;
+  await save();
+  await buildSite({directory});
+  const fallbackHtml = await readFile(join(directory,'dist/shop.html'),'utf8');
+  assert.match(fallbackHtml,/<p class="store-subtitle">Mixing plugins by c4milo<\/p>/);
+}));
+
+test('shop page renders a checkout link when checkoutUrl is configured for a product or bundle',async()=>fixture(async({directory,content,save})=>{
+  content.store.products[0].checkoutUrl = 'https://buy.stripe.com/test_abc';
+  content.store.bundle.checkoutUrl = 'https://buy.stripe.com/test_bundle';
+  await save();
+  await buildSite({directory});
+  const html = await readFile(join(directory,'dist/shop.html'),'utf8');
+  const introHtml = html.match(/<section class="store-intro"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+  assert.match(introHtml,/<a class="store-buy store-buy-primary" href="https:\/\/buy\.stripe\.com\/test_bundle" rel="noopener">Get all four · \$79<\/a>/);
+  assert.doesNotMatch(introHtml,/Coming soon/);
+  const lessArticle = html.match(/<article class="store-product is-wide" id="less">[\s\S]*?<\/article>/)?.[0] ?? '';
+  assert.match(lessArticle,/<a class="store-buy" href="https:\/\/buy\.stripe\.com\/test_abc" rel="noopener" aria-label="Buy Less">Buy<\/a>/);
+  assert.doesNotMatch(lessArticle,/Coming soon/);
+  const bundleSection = html.match(/<section class="store-bundle"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(bundleSection,/<a class="store-buy" href="https:\/\/buy\.stripe\.com\/test_bundle" rel="noopener" aria-label="Buy All four">Buy<\/a>/);
+}));
+
+test('store validation rejects unsafe checkoutUrl, invalid file names, bad tagline/short and unknown bundle product ids',()=>{
+  const badUrl = structuredClone(baseline);
+  badUrl.store.products[0].checkoutUrl = 'http://buy.stripe.com/test_abc';
+  assert.throws(()=>validateContent(badUrl),/checkoutUrl needs a full https/);
+
+  const badFile = structuredClone(baseline);
+  badFile.store.products[0].file = '../x.zip';
+  assert.throws(()=>validateContent(badFile),/\.file must be/);
+
+  const badBundle = structuredClone(baseline);
+  badBundle.store.bundle.includes = ['less','nonexistent'];
+  assert.throws(()=>validateContent(badBundle),/store\.bundle\.includes/);
+
+  const badTagline = structuredClone(baseline);
+  badTagline.store.tagline = '   ';
+  assert.throws(()=>validateContent(badTagline),/store\.tagline must be/);
+
+  const badShortEmpty = structuredClone(baseline);
+  badShortEmpty.store.products[0].short = '';
+  assert.throws(()=>validateContent(badShortEmpty),/\.short must be/);
+
+  const badShortLong = structuredClone(baseline);
+  badShortLong.store.products[0].short = 'x'.repeat(41);
+  assert.throws(()=>validateContent(badShortLong),/at most 40 characters/);
+});
+
+test('shop-thanks page builds and loads /store-thanks.js',async()=>fixture(async({directory})=>{
+  await buildSite({directory});
+  const html = await readFile(join(directory,'dist/shop-thanks.html'),'utf8');
+  assert.match(html,/<script type="module" src="\/store-thanks\.js"><\/script>/);
+  assert.match(html,/data-support-email="info@c4milo\.com"/);
+  assert.match(html,/<ul class="store-downloads" data-downloads><\/ul>/);
+}));
+
+

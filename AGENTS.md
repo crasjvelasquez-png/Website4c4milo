@@ -14,6 +14,7 @@
 | Audio / release teaser / Spotify save | `public/audio-player.js` / `public/release-teaser.js` / `public/spotify-save.js` |
 | Artwork, audio, platform marks | `public/assets/` |
 | Content validation, escaping, URL safety | `lib/content.mjs` |
+| Plugin store (page, Stripe, downloads) | `content.json` `store`, `functions/api/store.js`, `docs/STORE.md` |
 | Email/SMS subscription (Brevo) | `functions/api/subscribe.js`, routed by `worker.js` |
 | Local Node server / optional Last.fm | `server.mjs` / `lib/lastfm.mjs` |
 

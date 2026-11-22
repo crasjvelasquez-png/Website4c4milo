@@ -317,7 +317,8 @@ await mkdir(`${root}dist/unlock`, { recursive: true });
 await writeFile(`${root}dist/unlock/index.html`, '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/"><title>Redirecting</title><a href="/">Continue to c4milo</a></html>');
 await writeFile(`${root}dist/unlock-config.json`, JSON.stringify({enabled:false}));
 for (const [slug, title] of [['shop', 'Shop']]) {
-  const page = `<!doctype html>
+  function blankShopPage() {
+    return `<!doctype html>
 <html lang="en" class="no-js">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -336,7 +337,134 @@ for (const [slug, title] of [['shop', 'Shop']]) {
   <main id="main" aria-label="${e(title)}" tabindex="-1"></main>
   ${footerMarkup}
 </body></html>`;
-  await writeFile(`${root}dist/${slug}.html`, page.replace(/^ +$/gm, ''));
+  }
+  function storePage(store) {
+    const currency = store.currency || 'USD';
+    const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const money = n => fmt.format(n);
+    const ringMarker = '<svg class="store-feature-mark" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.525 7.475a3.5 3.5 0 1 1 4.95 0"/></svg>';
+    const buyControl = (url, name, primary = false) => {
+      const checkout = externalUrl(url);
+      const cls = primary ? 'store-buy store-buy-primary' : 'store-buy';
+      return checkout
+        ? `<a class="${cls}" href="${e(checkout)}" rel="noopener" aria-label="Buy ${e(name)}">Buy</a>`
+        : `<span class="${cls} is-pending" aria-disabled="true">Coming soon</span>`;
+    };
+    const metaLine = [store.platform, store.formats].filter(Boolean).map(v => e(v)).join(' · ');
+    const subtitle = store.tagline || `Mixing plugins by ${c.artist.name}`;
+    const productsMarkup = store.products.map((p, index) => {
+      const imgSrc = assetUrl(p.image);
+      const isWide = p.imageWidth / p.imageHeight > 1.8;
+      const media = imgSrc
+        ? `<div class="store-media"><img class="store-shot" src="${e(imgSrc)}" alt="${e(p.imageAlt || p.name)}" width="${e(p.imageWidth)}" height="${e(p.imageHeight)}"${index === 0 ? '' : ' loading="lazy"'} decoding="async"></div>`
+        : '';
+      const features = p.features.length
+        ? `<ul class="store-features">${p.features.map(f => `<li>${ringMarker}<span>${e(f)}</span></li>`).join('')}</ul>`
+        : '';
+      const macos = p.macos ? `<span class="store-req">macOS ${e(p.macos)} or later</span>` : '';
+      return `<article class="store-product${isWide ? ' is-wide' : ''}" id="${e(p.id)}">${media}<div class="store-info"><div class="store-head"><h2>${e(p.name)}</h2><p class="store-tagline">${e(p.tagline)}</p></div><div class="store-body">${features}<div class="store-row"><div class="store-price-meta"><span class="store-price">${e(money(p.price))}</span>${macos}</div>${buyControl(p.checkoutUrl, p.name)}</div></div></div></article>`;
+    }).join('\n');
+    const byId = new Map(store.products.map(p => [p.id, p]));
+    let bundleMarkup = '';
+    let bundleIndexRow = '';
+    let heroBundleAction = '';
+    if (store.bundle) {
+      const b = store.bundle;
+      const included = b.includes.map(id => byId.get(id)).filter(Boolean);
+      const separateTotal = included.reduce((sum, p) => sum + p.price, 0);
+      const savings = separateTotal - b.price;
+      const bundleName = b.name || 'All four';
+      const bundleId = b.id || 'bundle';
+      const bundleShort = savings > 0 ? `Save ${money(savings)}` : '';
+      const bundlePrice = money(b.price);
+      const bundleCheckout = externalUrl(b.checkoutUrl);
+      heroBundleAction = bundleCheckout
+        ? `<a class="store-buy store-buy-primary" href="${e(bundleCheckout)}" rel="noopener">Get ${e(bundleName.toLowerCase())} · ${e(bundlePrice)}</a>`
+        : `<span class="store-buy store-buy-primary is-pending" aria-disabled="true">${e(bundleName)} · ${e(bundlePrice)} · Coming soon</span>`;
+      bundleMarkup = `<section class="store-bundle" id="${e(bundleId)}" aria-labelledby="store-bundle-title"><div class="store-bundle-copy"><h2 id="store-bundle-title">${e(bundleName)}</h2><p class="store-bundle-includes">${included.map(p => e(p.name)).join(' · ')}</p>${savings > 0 ? `<p class="store-saving">Save ${e(money(savings))} vs buying separately</p>` : ''}</div><div class="store-bundle-action"><span class="store-price">${e(bundlePrice)}</span>${buyControl(b.checkoutUrl, bundleName)}</div></section>`;
+      bundleIndexRow = `<li class="store-index-item store-index-bundle"><a class="store-index-link" href="#${e(bundleId)}"><span class="store-index-num" aria-hidden="true"></span><span class="store-index-name">${e(bundleName)}</span><span class="store-index-short">${e(bundleShort)}</span><span class="store-index-price">${e(bundlePrice)}</span></a></li>`;
+    }
+    const indexRows = store.products.map((p, index) =>
+      `<li class="store-index-item"><a class="store-index-link" href="#${e(p.id)}"><span class="store-index-num">${String(index + 1).padStart(2, '0')}</span><span class="store-index-name">${e(p.name)}</span><span class="store-index-short">${e(p.short || '')}</span><span class="store-index-price">${e(money(p.price))}</span></a></li>`
+    ).join('') + bundleIndexRow;
+    const indexMarkup = `<ol class="store-index" aria-label="Plugins and prices">${indexRows}</ol>`;
+    const deliveryLine = store.delivery ? `<p>${e(store.delivery)}</p>` : '';
+    const policyLine = `<p>${store.policy ? `${e(store.policy)}. ` : ''}Trouble installing? Email <a href="mailto:${e(store.supportEmail)}">${e(store.supportEmail)}</a></p>`;
+    const currencyLine = `<p>Prices in ${e(currency)}</p>`;
+    return `<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${e(title)} · ${e(c.artist.name)}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#193d00">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/motion-setup.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body class="store-page">
+  ${backgroundMarkup}
+  <a class="skip-link" href="#main">Skip to content</a>
+  ${previewMarkup}
+  <main id="main" class="store-main">
+    <header class="store-top"><a class="store-home" href="/" aria-label="Back to ${e(c.artist.name)} home">${e(c.artist.name)}</a><p class="store-top-note">Plugins</p></header>
+    <section class="store-intro" aria-labelledby="store-heading">
+      <div class="store-intro-copy">
+        <h1 id="store-heading">${e(store.brand)}</h1>
+        <p class="store-subtitle">${e(subtitle)}</p>
+        ${metaLine ? `<p class="store-meta">${metaLine}</p>` : ''}
+        ${heroBundleAction ? `<div class="store-intro-action">${heroBundleAction}</div>` : ''}
+      </div>
+      ${indexMarkup}
+    </section>
+    <section class="store-products" aria-label="Plugins">
+      ${productsMarkup}
+    </section>
+    ${bundleMarkup}
+    <section class="store-terms" aria-label="Store details">
+      ${deliveryLine}
+      ${policyLine}
+      ${currencyLine}
+    </section>
+  </main>
+  ${footerMarkup}
+</body></html>`;
+  }
+  function storeThanksPage() {
+    const supportEmail = c.store?.supportEmail || c.services?.bookingEmail || c.artist.email || 'info@c4milo.com';
+    return `<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thank you · ${e(c.artist.name)}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#193d00">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/motion-setup.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/store-thanks.js"></script>
+</head>
+<body class="store-page store-thanks-page">
+  ${backgroundMarkup}
+  <a class="skip-link" href="#main">Skip to content</a>
+  ${previewMarkup}
+  <main id="main" class="store-main">
+    <header class="store-top"><a class="store-home" href="/" aria-label="Back to ${e(c.artist.name)} home">${e(c.artist.name)}</a><a class="store-top-note" href="/shop.html">Plugins</a></header>
+    <section class="store-thanks" data-store-thanks data-support-email="${e(supportEmail)}" aria-labelledby="thanks-heading">
+      <h1 id="thanks-heading">Thank you</h1>
+      <p class="store-thanks-status" data-thanks-status role="status" aria-live="polite">Getting your downloads</p>
+      <ul class="store-downloads" data-downloads></ul>
+      <p class="store-thanks-support">Trouble installing? Email <a href="mailto:${e(supportEmail)}">${e(supportEmail)}</a></p>
+    </section>
+  </main>
+  ${footerMarkup}
+</body></html>`;
+  }
+  const shopHtml = c.store?.enabled === true ? storePage(c.store) : blankShopPage();
+  await writeFile(`${root}dist/${slug}.html`, shopHtml.replace(/^ +$/gm, ''));
+  await writeFile(`${root}dist/shop-thanks.html`, storeThanksPage().replace(/^ +$/gm, ''));
 }
 await writeFile(`${root}dist/listening-config.json`, JSON.stringify({demo:!!c.listening?.demo,period:c.listening?.period ?? '1month'}));
 await writeFile(`${root}dist/spotify-config.json`, JSON.stringify({clientId:(process.env.SPOTIFY_CLIENT_ID ?? '').trim()}));
