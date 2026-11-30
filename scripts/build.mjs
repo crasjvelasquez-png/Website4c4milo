@@ -347,22 +347,38 @@ for (const [slug, title] of [['shop', 'Shop']]) {
       const checkout = externalUrl(url);
       const cls = primary ? 'store-buy store-buy-primary' : 'store-buy';
       return checkout
-        ? `<a class="${cls}" href="${e(checkout)}" rel="noopener" aria-label="Buy ${e(name)}">Buy</a>`
-        : `<span class="${cls} is-pending" aria-disabled="true">Coming soon</span>`;
+        ? `<a class="${cls}" href="${e(checkout)}" rel="noopener">Buy ${e(name)}</a>`
+        : `<p class="store-status">Coming soon</p>`;
     };
     const metaLine = [store.platform, store.formats].filter(Boolean).map(v => e(v)).join(' · ');
     const subtitle = store.tagline || `Mixing plugins by ${c.artist.name}`;
+    const chevron = '<svg class="store-chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+    const closeMark = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
+    const arrow = dir => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${dir === 'prev' ? 'm10 4-4 4 4 4' : 'm6 4 4 4-4 4'}"/></svg>`;
+    const viewerMarkup = (p, imgSrc) => {
+      const spots = Array.isArray(p.hotspots) ? p.hotspots : [];
+      if (!imgSrc || !spots.length) return '';
+      const vid = `${p.id}-viewer`;
+      const ratio = (p.imageWidth / p.imageHeight).toFixed(4);
+      const spotButtons = spots.map((s, i) => `<button class="store-spot" type="button" style="--x:${Number(s.x)}%;--y:${Number(s.y)}%" data-spot="${i}" data-label="${e(s.label)}" data-text="${e(s.text)}" aria-pressed="false"><span class="sr-only">${e(s.label)}</span><span aria-hidden="true">${i + 1}</span></button>`).join('');
+      return `<dialog class="store-viewer${p.imageWidth / p.imageHeight > 1.8 ? ' is-wide' : p.imageWidth / p.imageHeight < 0.75 ? ' is-tall' : ''}" id="${e(vid)}" aria-labelledby="${e(vid)}-title" data-store-viewer><div class="store-viewer-head"><h3 id="${e(vid)}-title">${e(p.name)}</h3><p class="store-viewer-hint">${spots.length} controls · pick a number</p><button class="store-viewer-close" type="button" data-viewer-close aria-label="Close">${closeMark}</button></div><div class="store-viewer-stage" data-viewer-stage><div class="store-viewer-canvas" style="--ratio:${ratio}"><img src="${e(imgSrc)}" alt="${e(p.imageAlt || p.name)}" width="${e(p.imageWidth)}" height="${e(p.imageHeight)}" loading="lazy" decoding="async">${spotButtons}</div></div><div class="store-viewer-caption"><button class="store-viewer-step" type="button" data-viewer-step="-1" aria-label="Previous control">${arrow('prev')}</button><p class="store-viewer-text" aria-live="polite"><span class="store-viewer-count" data-viewer-count></span><strong data-viewer-label></strong><span data-viewer-desc></span></p><button class="store-viewer-step" type="button" data-viewer-step="1" aria-label="Next control">${arrow('next')}</button></div></dialog>`;
+    };
     const productsMarkup = store.products.map((p, index) => {
       const imgSrc = assetUrl(p.image);
       const isWide = p.imageWidth / p.imageHeight > 1.8;
+      const viewer = viewerMarkup(p, imgSrc);
+      const vid = `${p.id}-viewer`;
+      const explore = viewer ? `<button class="store-explore" type="button" data-viewer-open="${e(vid)}" hidden><span>Explore the controls</span><span class="store-explore-count">${p.hotspots.length}</span></button>` : '';
       const media = imgSrc
-        ? `<div class="store-media"><img class="store-shot" src="${e(imgSrc)}" alt="${e(p.imageAlt || p.name)}" width="${e(p.imageWidth)}" height="${e(p.imageHeight)}"${index === 0 ? '' : ' loading="lazy"'} decoding="async"></div>`
+        ? `<div class="store-media"><a class="store-shot-link" href="${e(imgSrc)}" target="_blank" rel="noopener" aria-label="Open full-size screenshot of ${e(p.name)}"${viewer ? ` data-viewer-open="${e(vid)}"` : ''}><img class="store-shot" src="${e(imgSrc)}" alt="${e(p.imageAlt || p.name)}" width="${e(p.imageWidth)}" height="${e(p.imageHeight)}" loading="lazy" decoding="async"></a>${explore}</div>`
         : '';
+      const thumb = imgSrc ? `<span class="store-thumb"><img src="${e(imgSrc)}" alt="" width="${e(p.imageWidth)}" height="${e(p.imageHeight)}"${index === 0 ? '' : ' loading="lazy"'} decoding="async"></span>` : '';
       const features = p.features.length
         ? `<ul class="store-features">${p.features.map(f => `<li>${ringMarker}<span>${e(f)}</span></li>`).join('')}</ul>`
         : '';
       const macos = p.macos ? `<span class="store-req">macOS ${e(p.macos)} or later</span>` : '';
-      return `<article class="store-product${isWide ? ' is-wide' : ''}" id="${e(p.id)}">${media}<div class="store-info"><div class="store-head"><h2>${e(p.name)}</h2><p class="store-tagline">${e(p.tagline)}</p></div><div class="store-body">${features}<div class="store-row"><div class="store-price-meta"><span class="store-price">${e(money(p.price))}</span>${macos}</div>${buyControl(p.checkoutUrl, p.name)}</div></div></div></article>`;
+      const summary = `<summary class="store-summary">${thumb}<h2>${e(p.name)}</h2><span class="store-short">${e(p.short || p.tagline)}</span><span class="store-summary-price">${e(money(p.price))}</span><span class="store-toggle" aria-hidden="true">${chevron}</span></summary>`;
+      return `<article class="store-product${isWide ? ' is-wide' : ''}" id="${e(p.id)}"><details class="store-fold" name="store-plugins">${summary}<div class="store-detail">${media}<div class="store-info"><div class="store-head"><p class="store-tagline">${e(p.tagline)}</p></div><div class="store-body">${features}<div class="store-row"><div class="store-price-meta"><span class="store-price">${e(money(p.price))}</span>${macos}</div>${buyControl(p.checkoutUrl, p.name)}</div></div></div></div></details>${viewer}</article>`;
     }).join('\n');
     const byId = new Map(store.products.map(p => [p.id, p]));
     let bundleMarkup = '';
@@ -380,8 +396,9 @@ for (const [slug, title] of [['shop', 'Shop']]) {
       const bundleCheckout = externalUrl(b.checkoutUrl);
       heroBundleAction = bundleCheckout
         ? `<a class="store-buy store-buy-primary" href="${e(bundleCheckout)}" rel="noopener">Get ${e(bundleName.toLowerCase())} · ${e(bundlePrice)}</a>`
-        : `<span class="store-buy store-buy-primary is-pending" aria-disabled="true">${e(bundleName)} · ${e(bundlePrice)} · Coming soon</span>`;
-      bundleMarkup = `<section class="store-bundle" id="${e(bundleId)}" aria-labelledby="store-bundle-title"><div class="store-bundle-copy"><h2 id="store-bundle-title">${e(bundleName)}</h2><p class="store-bundle-includes">${included.map(p => e(p.name)).join(' · ')}</p>${savings > 0 ? `<p class="store-saving">Save ${e(money(savings))} vs buying separately</p>` : ''}</div><div class="store-bundle-action"><span class="store-price">${e(bundlePrice)}</span>${buyControl(b.checkoutUrl, bundleName)}</div></section>`;
+        : `<p class="store-intro-status">Coming soon · ${e(bundleName)} for ${e(bundlePrice)}</p>`;
+      const bundleWas = savings > 0 ? `<s class="store-was"><span class="sr-only">Bought separately: </span>${e(money(separateTotal))}</s>` : '';
+      bundleMarkup = `<section class="store-bundle" id="${e(bundleId)}" aria-labelledby="store-bundle-title"><div class="store-bundle-copy"><h2 id="store-bundle-title">${e(bundleName)}</h2><p class="store-bundle-includes">${included.map(p => e(p.name)).join(' · ')}</p>${savings > 0 ? `<p class="store-saving">Save ${e(money(savings))} vs buying separately</p>` : ''}</div><div class="store-bundle-action"><span class="store-bundle-price">${bundleWas}<span class="store-price">${e(bundlePrice)}</span></span>${buyControl(b.checkoutUrl, bundleName.toLowerCase())}</div></section>`;
       bundleIndexRow = `<li class="store-index-item store-index-bundle"><a class="store-index-link" href="#${e(bundleId)}"><span class="store-index-num" aria-hidden="true"></span><span class="store-index-name">${e(bundleName)}</span><span class="store-index-short">${e(bundleShort)}</span><span class="store-index-price">${e(bundlePrice)}</span></a></li>`;
     }
     const indexRows = store.products.map((p, index) =>
@@ -402,6 +419,7 @@ for (const [slug, title] of [['shop', 'Shop']]) {
   <script src="/motion-setup.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/store.js"></script>
 </head>
 <body class="store-page">
   ${backgroundMarkup}
@@ -456,7 +474,7 @@ for (const [slug, title] of [['shop', 'Shop']]) {
       <h1 id="thanks-heading">Thank you</h1>
       <p class="store-thanks-status" data-thanks-status role="status" aria-live="polite">Getting your downloads</p>
       <ul class="store-downloads" data-downloads></ul>
-      <p class="store-thanks-support">Trouble installing? Email <a href="mailto:${e(supportEmail)}">${e(supportEmail)}</a></p>
+      <p class="store-thanks-support">No email, or trouble installing? Email <a href="mailto:${e(supportEmail)}">${e(supportEmail)}</a></p>
     </section>
   </main>
   ${footerMarkup}

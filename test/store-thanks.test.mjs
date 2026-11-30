@@ -16,6 +16,8 @@ function createFakeDom(supportEmail = 'info@c4milo.com') {
     };
     return el;
   };
+  const headingEl = makeEl('h1');
+  headingEl.textContent = 'Thank you';
   const statusEl = makeEl('p');
   const listEl = makeEl('ul');
   const doc = { createElement: makeEl };
@@ -23,28 +25,49 @@ function createFakeDom(supportEmail = 'info@c4milo.com') {
     ownerDocument: doc,
     dataset: { supportEmail },
     querySelector(sel) {
+      if (sel === '#thanks-heading' || sel === 'h1') return headingEl;
       if (sel === '[data-thanks-status]' || sel === '[role="status"]') return statusEl;
       if (sel === '[data-downloads]') return listEl;
       return null;
     }
   };
-  return { root, statusEl, listEl };
+  return { root, headingEl, statusEl, listEl };
 }
 
-test('store-thanks shows fallback for missing or invalid session_id without fetching', async () => {
-  const { root, statusEl, listEl } = createFakeDom('support@example.com');
-  let fetched = false;
+test('store-thanks shows neutral no-session state for missing or invalid session_id without fetching', async () => {
+  for (const search of ['', '?session_id=bad_id']) {
+    const { root, headingEl, statusEl, listEl } = createFakeDom('support@example.com');
+    let fetched = false;
+    await mountStoreThanks(root, {
+      search,
+      fetchImpl: async () => { fetched = true; return { status: 200, json: async () => ({}) }; }
+    });
+    assert.equal(fetched, false);
+    assert.equal(headingEl.textContent, 'Your downloads');
+    assert.ok(statusEl.textContent.startsWith('Download links arrive by email after checkout.'));
+    assert.equal(statusEl.textContent, 'Download links arrive by email after checkout. ');
+    assert.equal(statusEl.children.length, 1);
+    const shopLink = statusEl.children[0];
+    assert.equal(shopLink.tagName, 'A');
+    assert.equal(shopLink.attributes.href, '/shop.html');
+    assert.equal(shopLink.textContent, 'See the plugins');
+    assert.equal(listEl.children.length, 0);
+  }
+});
+
+test('store-thanks shows fallback when session_id is valid but fetch is unavailable', async () => {
+  const { root, headingEl, statusEl, listEl } = createFakeDom('support@example.com');
   await mountStoreThanks(root, {
-    search: '?session_id=bad_id',
-    fetchImpl: async () => { fetched = true; return { status: 200, json: async () => ({}) }; }
+    search: '?session_id=cs_test_nofetch',
+    fetchImpl: null
   });
-  assert.equal(fetched, false);
-  assert.equal(statusEl.textContent, 'Your download link is on its way to your email. Nothing after 10 minutes? Email support@example.com');
+  assert.equal(headingEl.textContent, 'Thank you');
+  assert.equal(statusEl.textContent, 'Your download link is on its way to your email. Allow up to 10 minutes, and check your spam folder.');
   assert.equal(listEl.children.length, 0);
 });
 
 test('store-thanks retries 202 pending up to 5 times and renders valid download links on 200', async () => {
-  const { root, statusEl, listEl } = createFakeDom();
+  const { root, headingEl, statusEl, listEl } = createFakeDom();
   let calls = 0;
   const delays = [];
   const fetchImpl = async url => {
@@ -70,7 +93,8 @@ test('store-thanks retries 202 pending up to 5 times and renders valid download 
   });
   assert.equal(calls, 3);
   assert.deepEqual(delays, [2000, 2000]);
-  assert.equal(statusEl.textContent, 'Also sent to j***@gmail.com. Links work for 30 days, up to 5 downloads each.');
+  assert.equal(headingEl.textContent, 'Thank you');
+  assert.equal(statusEl.textContent, 'Your downloads are ready. A copy went to j***@gmail.com. Links work for 30 days, up to 5 downloads each.');
   assert.equal(listEl.children.length, 1);
   const link = listEl.children[0].children[0];
   assert.equal(link.tagName, 'A');
@@ -90,7 +114,7 @@ test('store-thanks stops after 5 pending retries and shows fallback', async () =
   });
   assert.equal(calls, 6);
   assert.equal(delays.length, 5);
-  assert.match(statusEl.textContent, /Your download link is on its way to your email.*info@c4milo\.com/);
+  assert.equal(statusEl.textContent, 'Your download link is on its way to your email. Allow up to 10 minutes, and check your spam folder.');
 });
 
 test('store-thanks handles network errors and non-JSON responses gracefully', async () => {
@@ -99,5 +123,5 @@ test('store-thanks handles network errors and non-JSON responses gracefully', as
     search: '?session_id=cs_test_err',
     fetchImpl: async () => { throw new Error('offline'); }
   });
-  assert.match(statusEl.textContent, /Your download link is on its way to your email/);
+  assert.equal(statusEl.textContent, 'Your download link is on its way to your email. Allow up to 10 minutes, and check your spam folder.');
 });

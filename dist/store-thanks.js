@@ -3,8 +3,8 @@ const DOWNLOAD_PREFIX = '/api/store/download?t=';
 const MAX_RETRIES = 5;
 const RETRY_DELAY_MS = 2000;
 
-function fallbackMessage(email) {
-  return `Your download link is on its way to your email. Nothing after 10 minutes? Email ${email}`;
+function fallbackMessage() {
+  return 'Your download link is on its way to your email. Allow up to 10 minutes, and check your spam folder.';
 }
 
 function isValidItem(item) {
@@ -31,14 +31,29 @@ export async function mountStoreThanks(
   if (!root || !doc) return;
   const statusEl = root.querySelector('[data-thanks-status]') ?? root.querySelector('[role="status"]');
   const listEl = root.querySelector('[data-downloads]');
-  const supportEmail = root.dataset?.supportEmail || root.getAttribute?.('data-support-email') || 'info@c4milo.com';
   const showFallback = () => {
-    if (statusEl) statusEl.textContent = fallbackMessage(supportEmail);
+    if (statusEl) statusEl.textContent = fallbackMessage();
+    if (listEl) listEl.replaceChildren();
+  };
+  const showNoSession = () => {
+    const headingEl = root.querySelector('#thanks-heading') ?? root.querySelector('h1');
+    if (headingEl) headingEl.textContent = 'Your downloads';
+    if (statusEl) {
+      const link = doc.createElement('a');
+      link.setAttribute('href', '/shop.html');
+      link.textContent = 'See the plugins';
+      statusEl.textContent = 'Download links arrive by email after checkout. ';
+      statusEl.appendChild(link);
+    }
     if (listEl) listEl.replaceChildren();
   };
 
   const sessionId = new URLSearchParams(search).get('session_id') ?? '';
-  if (!SESSION_ID_RE.test(sessionId) || typeof fetchImpl !== 'function') {
+  if (!SESSION_ID_RE.test(sessionId)) {
+    showNoSession();
+    return;
+  }
+  if (typeof fetchImpl !== 'function') {
     showFallback();
     return;
   }
@@ -71,7 +86,7 @@ export async function mountStoreThanks(
         return;
       }
       if (statusEl) {
-        statusEl.textContent = `Also sent to ${data.email}. Links work for 30 days, up to 5 downloads each.`;
+        statusEl.textContent = `Your downloads are ready. A copy went to ${data.email}. Links work for 30 days, up to 5 downloads each.`;
       }
       if (listEl) {
         const nodes = validItems.map(item => {

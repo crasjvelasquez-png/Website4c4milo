@@ -298,14 +298,20 @@ test('shop page renders all four plugins, price index, wide layout, tagline and 
   assert.deepEqual(indexHrefs,['#less','#lessroom','#levelrider','#ringchain','#bundle']);
   assert.match(indexHtml,/Save \$37/);
   const introHtml = html.match(/<section class="store-intro"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
-  assert.match(introHtml,/<span class="store-buy store-buy-primary is-pending" aria-disabled="true">All four · \$79 · Coming soon<\/span>/);
+  assert.match(introHtml,/<p class="store-intro-status">Coming soon · All four for \$79<\/p>/);
+  assert.doesNotMatch(introHtml,/store-buy/);
+  const lessArticle = html.match(/<article class="store-product is-wide" id="less">[\s\S]*?<\/article>/)?.[0] ?? '';
+  assert.match(lessArticle,/class="store-shot-link" href="\/_assets\/assets\/store\/less\.[a-f0-9]{12}\.webp"/);
   assert.match(html,/<article class="store-product is-wide" id="less">/);
   for (const id of ['lessroom','levelrider','ringchain']) {
     assert.match(html,new RegExp(`<article class="store-product" id="${id}">`));
   }
   for (const name of ['Less','LessRoom','LevelRider','RingChain']) assert.match(html,new RegExp(`<h2>${name}</h2>`));
   for (const price of ['$29','$39','$19','$79']) assert.match(html,new RegExp(`class="store-price">\\${price}<`));
+  const bundleSection = html.match(/<section class="store-bundle"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(bundleSection,/<span class="store-bundle-price"><s class="store-was"><span class="sr-only">Bought separately: <\/span>\$116<\/s><span class="store-price">\$79<\/span><\/span>/);
   assert.match(html,/Save \$37 vs buying separately/);
+  assert.equal((html.match(/<p class="store-status">Coming soon<\/p>/g) ?? []).length,5);
   assert.ok((html.match(/Coming soon/g) ?? []).length >= 6);
 
   delete content.store.tagline;
@@ -325,11 +331,42 @@ test('shop page renders a checkout link when checkoutUrl is configured for a pro
   assert.match(introHtml,/<a class="store-buy store-buy-primary" href="https:\/\/buy\.stripe\.com\/test_bundle" rel="noopener">Get all four · \$79<\/a>/);
   assert.doesNotMatch(introHtml,/Coming soon/);
   const lessArticle = html.match(/<article class="store-product is-wide" id="less">[\s\S]*?<\/article>/)?.[0] ?? '';
-  assert.match(lessArticle,/<a class="store-buy" href="https:\/\/buy\.stripe\.com\/test_abc" rel="noopener" aria-label="Buy Less">Buy<\/a>/);
+  assert.match(lessArticle,/<a class="store-buy" href="https:\/\/buy\.stripe\.com\/test_abc" rel="noopener">Buy Less<\/a>/);
   assert.doesNotMatch(lessArticle,/Coming soon/);
   const bundleSection = html.match(/<section class="store-bundle"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(bundleSection,/<a class="store-buy" href="https:\/\/buy\.stripe\.com\/test_bundle" rel="noopener" aria-label="Buy All four">Buy<\/a>/);
+  assert.match(bundleSection,/<a class="store-buy" href="https:\/\/buy\.stripe\.com\/test_bundle" rel="noopener">Buy all four<\/a>/);
 }));
+
+test('shop cards start folded and each plugin has a labelled full-size viewer',async()=>fixture(async({directory})=>{
+  await buildSite({directory});
+  const html = await readFile(join(directory,'dist/shop.html'),'utf8');
+  assert.match(html,/<script type="module" src="\/store\.js"><\/script>/);
+  const folds = html.match(/<details class="store-fold"[^>]*>/g) ?? [];
+  assert.equal(folds.length,4);
+  for (const tag of folds) { assert.doesNotMatch(tag,/\bopen\b/); assert.match(tag,/name="store-plugins"/); }
+  assert.match(html,/<summary class="store-summary">[\s\S]*?<h2>Less<\/h2><span class="store-short">S sounds and mouth clicks<\/span><span class="store-summary-price">\$29<\/span>/);
+  for (const id of ['less','lessroom','levelrider','ringchain']) {
+    const article = html.match(new RegExp(`<article class="store-product[^"]*" id="${id}">[\\s\\S]*?<\\/article>`))?.[0] ?? '';
+    assert.match(article,new RegExp(`<dialog class="store-viewer[^"]*" id="${id}-viewer"`));
+    assert.match(article,new RegExp(`<button class="store-explore" type="button" data-viewer-open="${id}-viewer" hidden>`));
+    assert.match(article,new RegExp(`class="store-shot-link" href="[^"]+" target="_blank" rel="noopener" aria-label="Open full-size screenshot of [^"]+" data-viewer-open="${id}-viewer"`));
+  }
+  const lessViewer = html.match(/<dialog [^>]*id="less-viewer"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+  assert.equal((lessViewer.match(/class="store-spot"/g) ?? []).length,9);
+  assert.match(lessViewer,/style="--x:85%;--y:32%" data-spot="7" data-label="Spectrum"/);
+}));
+
+test('store hotspot validation rejects out-of-range positions and missing text',()=>{
+  const badX = structuredClone(baseline);
+  badX.store.products[0].hotspots[0].x = 120;
+  assert.throws(()=>validateContent(badX),/hotspots need x and y between 0 and 100/);
+  const noText = structuredClone(baseline);
+  noText.store.products[0].hotspots[0].text = '';
+  assert.throws(()=>validateContent(noText),/hotspots need text/);
+  const noSpots = structuredClone(baseline);
+  delete noSpots.store.products[0].hotspots;
+  assert.doesNotThrow(()=>validateContent(noSpots));
+});
 
 test('store validation rejects unsafe checkoutUrl, invalid file names, bad tagline/short and unknown bundle product ids',()=>{
   const badUrl = structuredClone(baseline);
@@ -363,6 +400,7 @@ test('shop-thanks page builds and loads /store-thanks.js',async()=>fixture(async
   assert.match(html,/<script type="module" src="\/store-thanks\.js"><\/script>/);
   assert.match(html,/data-support-email="info@c4milo\.com"/);
   assert.match(html,/<ul class="store-downloads" data-downloads><\/ul>/);
+  assert.match(html,/No email, or trouble installing\? Email <a href="mailto:info@c4milo\.com">info@c4milo\.com<\/a>/);
 }));
 
 

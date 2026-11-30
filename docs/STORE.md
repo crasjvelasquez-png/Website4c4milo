@@ -1,6 +1,8 @@
 # Plugin store setup
 
 The store page (`/shop.html`) is built from the `store` block in `content.json`.
+
+Each plugin starts as a folded card (name, short line, price, small screenshot); tapping it opens features and Buy, one card at a time. "Explore the controls" opens the full-size plugin window with numbered labels. The labels come from each product's `hotspots` list: `x` and `y` are percent positions on the screenshot (0 = left/top, 100 = right/bottom), `label` is the control name (32 characters max) and `text` says what it does (140 max). Remove `hotspots` to drop the viewer for that plugin; the screenshot then links to the full-size image. If a screenshot changes, recheck the positions.
 Buy buttons read "Coming soon" until a product has a `checkoutUrl`.
 Paid delivery code lives in `functions/api/store.js` and is off (503) until every item below exists.
 
