@@ -116,6 +116,13 @@ body.lighter-effects::after{transform:rotate(180deg)}
 }
 body.background-paused::before,body.background-paused::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none;will-change:auto}}
+.glow-field{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+.glow-blob{position:absolute;top:0;left:0;width:52vmax;height:52vmax;border-radius:50%;opacity:0;will-change:transform,opacity;pointer-events:none}
+/* Soft round light pools, painted once; only transform/opacity change per frame. */
+.glow-blob-a{background:radial-gradient(closest-side,rgba(110,150,62,.85),rgba(95,135,50,.42) 45%,rgba(80,120,40,0) 100%)}
+.glow-blob-b{background:radial-gradient(closest-side,rgba(125,160,72,.75),rgba(100,140,55,.36) 45%,rgba(85,125,45,0) 100%)}
+body.lighter-effects .glow-blob:nth-child(n+4){display:none}
+@media(prefers-reduced-motion:reduce){.glow-field{display:none}}
 @media(max-width:760px){main,.site-header,footer{width:calc(100% - 40px)}.site-header{padding-block:30px 42px;align-items:flex-start;flex-direction:column;gap:20px}nav{gap:8px 24px}.featured{grid-template-columns:1fr;gap:28px}.featured-copy{padding-top:0}.section-label{margin-bottom:16px}.preview-note span{display:block;margin-left:0}.section-heading{flex-wrap:wrap;gap:8px}.about-section{grid-template-columns:1fr;gap:28px}.portrait{max-width:280px}.listening-list li{gap:16px}.listening-list li>span{max-width:35%}footer{margin-top:64px}.link-row{gap:16px}.link-state{white-space:normal;text-align:right;max-width:35%}}
 .player-slot iframe[data-provider=youtube]{height:auto;aspect-ratio:16 / 9}
 html.no-js [role=tablist]{display:none}

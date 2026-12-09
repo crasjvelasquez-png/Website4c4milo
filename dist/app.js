@@ -4,9 +4,11 @@ import { mountReleaseTeaser } from './release-teaser.js';
 import { mountPlayer } from './audio-player.js';
 import { mountSpotifySave } from './spotify-save.js';
 import { mountNoiseVideo } from './noise-video.js';
+import { mountAudioGlow } from './audio-glow.js';
 mountSiteAudio();
 mountCoverPreviews();
 mountNoiseVideo();
+mountAudioGlow();
 document.documentElement.classList.remove('no-js');
 function syncBackgroundMotion() {
   document.body.classList.toggle('background-paused', document.hidden);

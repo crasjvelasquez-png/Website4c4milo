@@ -1,4 +1,5 @@
 import { claimSiteAudio } from './site-audio.js';
+import { tapAudioGlow } from './audio-glow.js';
 
 export function mountCoverPreviews() {
   const Context = window.AudioContext || window.webkitAudioContext;
@@ -10,7 +11,7 @@ export function mountCoverPreviews() {
     const status = tile.querySelector('[data-preview-status]');
     const startAt = Math.max(0, Number(tile.dataset.previewStart) || 0);
     let needsStart = true;
-    let gain, wanted = false, generation = 0, attackPending = false;
+    let gain, glow, wanted = false, generation = 0, attackPending = false;
     const hint = text => { status.textContent = text; status.classList.toggle('sr-only', !text); };
     const silence = () => {
       if (!gain) return;
@@ -21,6 +22,7 @@ export function mountCoverPreviews() {
       wanted = false;
       generation++;
       attackPending = false;
+      glow?.stop();
       silence();
       audio.pause();
       tile.classList.remove('is-previewing');
@@ -39,6 +41,7 @@ export function mountCoverPreviews() {
           gain.gain.value = 0;
           context.createMediaElementSource(audio).connect(gain);
           gain.connect(context.destination);
+          glow = tapAudioGlow(context, gain);
           audio.src = tile.dataset.previewSrc;
         }
         if (needsStart || audio.ended) {
@@ -73,6 +76,7 @@ export function mountCoverPreviews() {
         gain.gain.linearRampToValueAtTime(1, context.currentTime + 1);
         attackPending = false;
       }
+      glow?.start();
       tile.classList.add('is-previewing');
     });
     audio.addEventListener('pause', () => { if (wanted && audio.paused) pause(); });

@@ -1,4 +1,5 @@
 import { claimSiteAudio, allowsBackgroundAudio } from './site-audio.js';
+import { tapAudioGlow } from './audio-glow.js';
 // Keep the fade and user volume independent (iOS ignores media-element volume).
 export function scheduleEnvelope(param, now, position, duration, fadeIn, fadeOut) {
   const remaining = Math.max(0, duration - position);
@@ -87,7 +88,7 @@ export function createScratchVoice(context, output, forward, reverseSource) {
 }
 
 export function createTransport(audio, {createContext, fadeIn = 1, fadeOut = 1.5, startAt = 0, volume = 1}) {
-  let context, gain, volumeGain, generation = 0, needsStart = true, attackPending = false, wantsPlayback = false;
+  let context, gain, volumeGain, glow, generation = 0, needsStart = true, attackPending = false, wantsPlayback = false;
   let scratchVoice, buffers, bufferPromise, scratching = false, scratchPosition = 0, resumeAfterScratch = false;
   const scratchWindow = 8;
   const envelope = (attack = 0) => {
@@ -97,13 +98,18 @@ export function createTransport(audio, {createContext, fadeIn = 1, fadeOut = 1.5
     if (audio.paused || scratching) return;
     envelope(attackPending ? fadeIn : 0);
     attackPending = false;
+    glow?.start();
   });
   // The initial startAt seek can finish after 'playing'; never restart its attack.
   // Subsequent seeks and buffering resumes reschedule the end fade without a dip.
   audio.addEventListener('waiting', () => {
+    glow?.stop();
     if (gain) gain.gain.cancelScheduledValues(context.currentTime);
   });
-  audio.addEventListener('ended', () => stop());
+  audio.addEventListener('ended', () => {
+    glow?.stop();
+    stop();
+  });
   function initialize() {
     if (!context) {
       context = createContext();
@@ -113,6 +119,7 @@ export function createTransport(audio, {createContext, fadeIn = 1, fadeOut = 1.5
       context.createMediaElementSource(audio).connect(gain);
       gain.connect(volumeGain);
       volumeGain.connect(context.destination);
+      glow = tapAudioGlow(context, volumeGain);
     }
   }
   async function prepareScratch() {
@@ -172,6 +179,7 @@ export function createTransport(audio, {createContext, fadeIn = 1, fadeOut = 1.5
     audio.pause();
     wantsPlayback = false;
     needsStart = false;
+    glow?.start();
     return true;
   }
   function moveScratch(position, velocity) {
@@ -193,7 +201,10 @@ export function createTransport(audio, {createContext, fadeIn = 1, fadeOut = 1.5
     const shouldPlay = resume && resumeAfterScratch && !globalThis.document?.hidden;
     resumeAfterScratch = false;
     if (shouldPlay && audio.currentTime < audio.duration - 0.001) await play();
-    else if (gain) ramp(gain.gain, context, 0);
+    else {
+      glow?.stop();
+      if (gain) ramp(gain.gain, context, 0);
+    }
   }
   async function play() {
     claimSiteAudio(audio);
@@ -224,6 +235,7 @@ export function createTransport(audio, {createContext, fadeIn = 1, fadeOut = 1.5
       bufferPromise = undefined;
     }
     wantsPlayback = false;
+    glow?.stop();
     audio.pause();
     if (gain) {
       gain.gain.cancelScheduledValues(context.currentTime);
