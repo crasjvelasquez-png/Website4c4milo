@@ -192,7 +192,7 @@ main>section#links{margin-top:0}
 .featured-cover{display:block;width:100%;line-height:0;overflow:hidden;border-radius:var(--cover-radius,14px)}.featured-cover .empty-art{line-height:1.6}
 .service-picker{position:absolute;inset:auto;margin:0;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:56px 24px 36px;border:0;border-radius:12px;background:#fff;color:var(--bg);box-shadow:0 20px 64px #ffffff40;overflow:visible}
 .service-picker::after{content:"";position:absolute;bottom:-7px;left:calc(var(--pointer-left,50%) - 7px);width:14px;height:14px;background:inherit;transform:rotate(45deg)}
-.service-picker:popover-open{display:block;animation:picker-enter 480ms cubic-bezier(.22,1,.36,1)}
+.service-picker:popover-open{display:block;animation:picker-enter 260ms cubic-bezier(.22,1,.36,1)}
 .service-logos{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .service-logos .platform-logo{width:56px;height:56px;flex-shrink:0;border-radius:6px;background:var(--bg)}
 .service-logos .platform-logo img{width:32px;height:32px}
@@ -223,6 +223,14 @@ a.floating-link[aria-expanded=true]{transform:none;filter:none;transition:none}
 .featured .audio-toggle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border:0;background:none;z-index:1;margin:0;align-self:center}
 .featured .audio-toggle [data-play-symbol]{display:block;width:11px;height:11px;font-size:0;line-height:0;translate:2px -.25px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
 .featured .audio-toggle[aria-pressed=true] [data-play-symbol]{translate:0;clip-path:none;background:linear-gradient(to right,currentColor 0 35%,transparent 35% 65%,currentColor 65% 100%)}
+@media(prefers-reduced-motion:no-preference){
+  .featured .audio-toggle{transition:scale 140ms ease-out}
+  .featured .audio-toggle:active{transition-duration:60ms}
+}
+.featured .audio-toggle[aria-busy=true]{color:#fff;cursor:progress}
+.featured .audio-toggle[aria-busy=true]::after{content:"";position:absolute;width:24px;height:24px;border:2px solid #ffffff52;border-top-color:currentColor;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.featured .audio-toggle[aria-busy=true]::after{animation:player-wait 800ms linear infinite}}
+@keyframes player-wait{to{rotate:1turn}}
 .featured .audio-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:50%}
 .featured .audio-time{position:absolute;left:31.7%;top:50%;transform:translate(-50%,-50%);z-index:1;width:3.4em;text-align:center;font-size:.5625rem;line-height:1;margin:0;padding:0}
 .featured .audio-volume-label{position:absolute;left:59.9%;top:50%;transform:translateY(-50%);z-index:1;display:flex;align-items:center;width:17%;height:44px}
@@ -409,16 +417,17 @@ main>section.early-listen{margin-top:clamp(64px,9vw,96px);margin-bottom:72px}
    Persistent layers avoid a repaint, and a visible tick, when fades finish. */
 #releases .release-services{will-change:opacity}
 #releases .release-services-grid .platform-logo{opacity:0;will-change:opacity;transition:opacity 120ms ease-out;transition-delay:var(--service-exit-delay,120ms)}
-#releases .release-tile.is-open .release-services-grid .platform-logo{opacity:1;transition-duration:220ms;transition-delay:var(--service-delay,0ms)}
-#releases .release-services-grid .platform-logo:nth-child(2){--service-delay:55ms;--service-exit-delay:90ms}
+#releases .release-tile.is-open .release-services-grid .platform-logo{opacity:1;transition-duration:160ms;transition-delay:var(--service-delay,0ms)}
+#releases .release-services-grid .platform-logo:nth-child(2){--service-delay:30ms;--service-exit-delay:90ms}
 /* 4 sits bottom-left, visually before top-right 3 on the diagonal. */
-#releases .release-services-grid .platform-logo:nth-child(4){--service-delay:110ms;--service-exit-delay:60ms}
-#releases .release-services-grid .platform-logo:nth-child(3){--service-delay:165ms;--service-exit-delay:30ms}
-#releases .release-services-grid .platform-logo:nth-child(5){--service-delay:220ms;--service-exit-delay:0ms}
+#releases .release-services-grid .platform-logo:nth-child(4){--service-delay:60ms;--service-exit-delay:60ms}
+#releases .release-services-grid .platform-logo:nth-child(3){--service-delay:90ms;--service-exit-delay:30ms}
+#releases .release-services-grid .platform-logo:nth-child(5){--service-delay:120ms;--service-exit-delay:0ms}
 #releases .release-services-close{font-size:.75rem}
 /* Touch screens fade the panel as one layer, without staggered movement. */
 @media(max-width:760px),(pointer:coarse){
-  #releases .release-tile.is-open .release-services{transition-duration:160ms}
+  #releases .release-cover:active,#releases .release-services a:active{opacity:.76}
+  #releases .release-tile.is-open .release-services{transition-duration:140ms}
   #releases .release-tile.is-closing .release-services{transition-duration:120ms}
   #releases .release-services-grid .platform-logo,#releases .release-tile.is-open .release-services-grid .platform-logo{opacity:1;transition:none;will-change:auto}
 }

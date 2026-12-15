@@ -381,10 +381,17 @@ export function mountPlayer(root) {
   toggle.addEventListener('click', async () => {
     if (loading || transport.scratching) return;
     if (!audio.paused) { transport.pause(); status.textContent = 'Paused'; render(); return; }
-    loading = true; toggle.disabled = true; status.textContent = 'Loading audio…';
+    loading = true; toggle.disabled = true;
+    toggle.setAttribute('aria-busy', 'true');
+    status.textContent = 'Loading audio…';
     try { await transport.play(); status.textContent = audio.paused ? 'Stopped' : 'Playing'; }
     catch { transport.stop(); status.textContent = 'Audio could not play. Try again or check the file.'; }
-    finally { loading = false; toggle.disabled = false; render(); }
+    finally {
+      loading = false;
+      toggle.disabled = false;
+      toggle.removeAttribute('aria-busy');
+      render();
+    }
   });
   const cancelGesture = mountScratchHandle(root, transport, render, status, reveal);
   const exit = () => { cancelGesture(); transport.stop(); status.textContent = 'Stopped'; render(); };

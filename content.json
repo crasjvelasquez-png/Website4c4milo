@@ -59,7 +59,7 @@
     "bundle": {"id":"bundle","name":"All four","price":79,"includes":["less","lessroom","levelrider","ringchain"],"checkoutUrl":"","stripePaymentLinkId":""}
   },
   "upcomingRelease": {
-    "cover": "/assets/how-deep-is-your-love.webp",
+    "cover": "/assets/how-deep-is-your-love-360.webp",
     "downloadUrl": "",
     "audio": "/assets/how-deep-is-your-love.mp3"
   },
@@ -70,7 +70,7 @@
       "type": "Single",
       "year": "2026",
       "description": "",
-      "artwork": "/assets/how-deep-is-your-love.webp",
+      "artwork": "/assets/how-deep-is-your-love-360.webp",
       "artworkAlt": "How Deep Is Your Love single cover",
       "artworkOptional": true,
       "placeholder": false,

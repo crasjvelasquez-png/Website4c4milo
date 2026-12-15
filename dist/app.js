@@ -88,10 +88,12 @@ updateListening();
 for (const root of document.querySelectorAll('[data-audio-player]')) mountPlayer(root);
 
 const releaseTiles = [...document.querySelectorAll('#releases [data-release-tile]')];
+let openRelease = null;
 const releaseClosures = new WeakMap();
 function closeReleaseTile(tile, restoreFocus = false) {
   const panel = tile.querySelector('.release-services');
   if (panel.hidden || !tile.classList.contains('is-open')) return;
+  openRelease = null;
   const focusInside = panel.contains(document.activeElement);
   panel.inert = true;
   const closing = {};
@@ -116,7 +118,8 @@ for (const tile of releaseTiles) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (tile.classList.contains('is-open')) { closeReleaseTile(tile, true); return; }
-    for (const other of releaseTiles) if (other !== tile) closeReleaseTile(other);
+    if (openRelease) closeReleaseTile(openRelease);
+    openRelease = tile;
     releaseClosures.delete(tile);
     tile.classList.remove('is-closing');
     panel.hidden = false;
@@ -133,14 +136,12 @@ for (const tile of releaseTiles) {
   });
 }
 document.addEventListener('pointerdown', event => {
-  for (const tile of releaseTiles) if (!tile.contains(event.target)) closeReleaseTile(tile);
+  if (openRelease && !openRelease.contains(event.target)) closeReleaseTile(openRelease);
 });
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  for (const tile of releaseTiles) if (!tile.querySelector('.release-services').hidden) {
-    closeReleaseTile(tile, true);
-    event.preventDefault();
-  }
+  if (event.key !== 'Escape' || !openRelease) return;
+  closeReleaseTile(openRelease, true);
+  event.preventDefault();
 });
 
 for (const teaser of document.querySelectorAll('[data-release-teaser]')) mountReleaseTeaser(teaser);

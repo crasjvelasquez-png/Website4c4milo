@@ -247,6 +247,8 @@ const html = `<!doctype html>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script src="/motion-setup.js"></script>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="modulepreload" href="/audio-player.js">
+  <link rel="modulepreload" href="/cover-previews.js">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
