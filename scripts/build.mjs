@@ -342,7 +342,7 @@ for (const [slug, title] of [['shop', 'Shop']]) {
     const currency = store.currency || 'USD';
     const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 });
     const money = n => fmt.format(n);
-    const ringMarker = '<svg class="store-feature-mark" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.525 7.475a3.5 3.5 0 1 1 4.95 0"/></svg>';
+    const ringMarker = '<svg class="store-feature-mark" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="2"/></svg>';
     const buyControl = (url, name, primary = false) => {
       const checkout = externalUrl(url);
       const cls = primary ? 'store-buy store-buy-primary' : 'store-buy';
